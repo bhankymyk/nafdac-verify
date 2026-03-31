@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Safe Batch (VendorTrust)
 
-## Getting Started
+Bulk NAFDAC product verification app built with Next.js (App Router), React, TypeScript, and Tailwind CSS.
 
-First, run the development server:
+## What Is Implemented So Far
+
+- Bulk input for NAFDAC numbers (comma/newline separated).
+- Batch verification workflow from the UI.
+- Results table with:
+  - product name
+  - manufacturer
+  - registration number
+  - expiry status
+  - verification status
+- Failed lookups now show API error details on screen (`errorCode` + `errorMessage`).
+- Server-side API proxy to avoid browser CORS issues and hide API key from client code.
+
+## Architecture Notes
+
+- Client UI calls local route: `GET /api/verify/[nafdac]`
+- Next.js route handler forwards request to upstream API (`api.9jacheckr.xyz`) with `x-api-key`.
+- `app/verifytrust.tsx` maps upstream responses into the `NafdacProduct` model used by the table.
+
+Key files:
+- `app/VendorTrust.tsx` - main UI and table rendering.
+- `app/verifytrust.tsx` - client-side verification service and response mapping.
+- `app/api/verify/[nafdac]/route.ts` - server proxy route.
+- `app/types.ts` - shared types.
+
+## Requirements
+
+- Node.js `>= 20.9.0` (required by Next.js 16).
+- npm (or equivalent package manager).
+
+## Environment Variables
+
+Create `.env.local` in project root:
+
+```bash
+NAFDAC_API_KEY=your_real_api_key
+```
+
+You can bootstrap from:
+
+```bash
+cp .env.example .env.local
+```
+
+Important:
+- Restart the dev server after changing `.env.local`.
+- Without `NAFDAC_API_KEY`, the app returns:
+  - `500 { ok: false, error: "Missing NAFDAC_API_KEY environment variable." }`
+
+## Local Development
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```txt
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Available Scripts
 
-## Learn More
+- `npm run dev` - run dev server.
+- `npm run build` - create production build.
+- `npm run start` - start production server.
+- `npm run lint` - run ESLint.
 
-To learn more about Next.js, take a look at the following resources:
+## Current Error Handling Behavior
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Product not found responses are shown inline in the table.
+- Example displayed error:
+  - `NOT_FOUND: Product not found for this NAFDAC number`
+- Network/unexpected failures are mapped to failed rows with a fallback error message.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Next Improvements (Optional)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Add top-level batch summary banner (success/failure counts).
+- Add CSV/PDF export implementation.
+- Add input validation for NAFDAC number format before submit.
+- Add automated tests for route handler and result mapping.
